@@ -61,10 +61,7 @@ function lowestPrice(s) {
   return valid.length ? Math.min(...valid) : null;
 }
 
-// "From K100" only when there really are several prices; one price reads "Price K100"
-function priceLabel(prices) {
-  return new Set(prices).size > 1 ? "From" : "Price";
-}
+
 
 function carHasAnyPrice(s) {
   return VEHICLE_SIZES.some(({ key }) => hasPrice(s.prices?.[key]));
@@ -89,7 +86,6 @@ function serviceCard(s) {
   }
   const colClass = s.category === "car" ? "col-sm-6 col-xl-3" : "col-md-6 col-lg-5";
   const from = lowestPrice(s);
-  const fromLabel = priceLabel(validPrices(s));
   return `
     <div class="${colClass}">
       <article class="service-card svc-${s.category}">
@@ -97,7 +93,7 @@ function serviceCard(s) {
           <div class="service-img" ${s.imageId ? `data-image-id="${esc(s.imageId)}"` : ""}>
             <i class="bi ${ICONS[s.category]}" aria-hidden="true"></i>
           </div>
-          ${from ? `<span class="svc-chip">${fromLabel} ${esc(formatKwacha(from))}</span>` : ""}
+          ${from ? `<span class="svc-chip">Price ${esc(formatKwacha(from))}</span>` : ""}
         </div>
         <div class="service-body">
           <h4 class="h5">${esc(s.name)}</h4>
@@ -125,18 +121,18 @@ function renderServices() {
     el.setAttribute("aria-busy", "false");
   }
 
-  // Hero card: list the services you actually offer, plus the "from K…" price
+  // Hero card: list the services you actually offer, plus the "Price K…"
   for (const [cat, rowId, listId] of [["car", "heroCar", "heroCarList"], ["home", "heroHome", "heroHomeList"]]) {
     const names = active.filter((s) => s.category === cat).map((s) => s.name).filter(Boolean);
     $("#" + listId).textContent = names.join(" · ");
     $("#" + rowId).hidden = !names.length;
   }
 
-  // "From K…" (or "Price K…" when there is only one price) in the hero card
+  // "Price K…" in the hero card
   for (const [cat, id] of [["car", "heroCarFrom"], ["home", "heroHomeFrom"]]) {
     const prices = active.filter((s) => s.category === cat).flatMap(validPrices);
     const slot = $("#" + id);
-    slot.innerHTML = prices.length ? `<small>${priceLabel(prices).toLowerCase()}</small>${esc(formatKwacha(Math.min(...prices)))}` : "";
+    slot.innerHTML = prices.length ? `<small>price</small>${esc(formatKwacha(Math.min(...prices)))}` : "";
     slot.hidden = !prices.length;
   }
 

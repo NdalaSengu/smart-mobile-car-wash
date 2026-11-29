@@ -3,7 +3,7 @@
 import { canUseFirebase, getActiveConfig, USE_EMULATORS, FIREBASE_SDK } from "./firebase-config.js";
 import {
   BUSINESS_NAME, DEFAULT_PHONE, DEFAULT_WHATSAPP, DEFAULT_AREAS, DEFAULT_HOURS, DEFAULT_FAQ,
-  DEFAULT_SERVICES, VEHICLE_SIZES, esc, formatKwacha, hasPrice, digitsOnly, isSafeImage
+  DEFAULT_SERVICES, VEHICLE_SIZES, SOLWEZI_CENTRE, BOOKING_RADIUS_KM, esc, formatKwacha, hasPrice, digitsOnly, isSafeImage
 } from "./defaults.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -49,12 +49,21 @@ function pricedSizes(s) {
   return priced.length ? priced : VEHICLE_SIZES;
 }
 
-function lowestPrice(s) {
+function validPrices(s) {
   const values = s.category === "car"
     ? VEHICLE_SIZES.map(({ key }) => s.prices?.[key])
     : [s.price];
-  const valid = values.filter(hasPrice);
+  return values.filter(hasPrice);
+}
+
+function lowestPrice(s) {
+  const valid = validPrices(s);
   return valid.length ? Math.min(...valid) : null;
+}
+
+// "From K100" only when there really are several prices; one price reads "Price K100"
+function priceLabel(prices) {
+  return new Set(prices).size > 1 ? "From" : "Price";
 }
 
 function carHasAnyPrice(s) {
@@ -80,6 +89,7 @@ function serviceCard(s) {
   }
   const colClass = s.category === "car" ? "col-sm-6 col-xl-3" : "col-md-6 col-lg-5";
   const from = lowestPrice(s);
+  const fromLabel = priceLabel(validPrices(s));
   return `
     <div class="${colClass}">
       <article class="service-card svc-${s.category}">
@@ -87,7 +97,7 @@ function serviceCard(s) {
           <div class="service-img" ${s.imageId ? `data-image-id="${esc(s.imageId)}"` : ""}>
             <i class="bi ${ICONS[s.category]}" aria-hidden="true"></i>
           </div>
-          ${from ? `<span class="svc-chip">From ${esc(formatKwacha(from))}</span>` : ""}
+          ${from ? `<span class="svc-chip">${fromLabel} ${esc(formatKwacha(from))}</span>` : ""}
         </div>
         <div class="service-body">
           <h4 class="h5">${esc(s.name)}</h4>
@@ -122,11 +132,11 @@ function renderServices() {
     $("#" + rowId).hidden = !names.length;
   }
 
-  // "From K…" prices in the hero card
+  // "From K…" (or "Price K…" when there is only one price) in the hero card
   for (const [cat, id] of [["car", "heroCarFrom"], ["home", "heroHomeFrom"]]) {
-    const prices = active.filter((s) => s.category === cat).map(lowestPrice).filter(Boolean);
+    const prices = active.filter((s) => s.category === cat).flatMap(validPrices);
     const slot = $("#" + id);
-    slot.innerHTML = prices.length ? `<small>from</small>${esc(formatKwacha(Math.min(...prices)))}` : "";
+    slot.innerHTML = prices.length ? `<small>${priceLabel(prices).toLowerCase()}</small>${esc(formatKwacha(Math.min(...prices)))}` : "";
     slot.hidden = !prices.length;
   }
 
@@ -339,6 +349,42 @@ async function loadReviews() {
   }
 }
 
+// ---------------------------------------------------------------- location check
+function distanceKm(a, b) {
+  const rad = (d) => d * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+// Asks the phone for its location. Resolves to { ok, coords } or { ok: false, message }.
+function checkInSolwezi() {
+  return new Promise((resolve) => {
+    if (!("geolocation" in navigator)) {
+      resolve({ ok: false, message: "Your browser can't share your location. Please call or WhatsApp us to book." });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (distanceKm(coords, SOLWEZI_CENTRE) <= BOOKING_RADIUS_KM) resolve({ ok: true, coords });
+      else resolve({ ok: false, message: "Sorry, online booking is only available for customers in Solwezi. Your location appears to be outside our service area." });
+    }, (err) => {
+      resolve({
+        ok: false,
+        message: err.code === err.PERMISSION_DENIED
+          ? "Please turn on Location on your phone and allow this site to use it, then tap Send again. We only take bookings from customers in Solwezi."
+          : "We couldn't get your location. Make sure Location (GPS) is turned on, then tap Send again."
+      });
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 5 * 60 * 1000 });
+  });
+}
+
+function showLocationError(message) {
+  const box = $("#locationError");
+  box.innerHTML = `<i class="bi bi-geo-alt-fill me-1"></i> ${esc(message)}`;
+  box.hidden = false;
+}
+
 // ---------------------------------------------------------------- booking
 function selectedService() {
   return state.services.find((s) => s.id === $("#bService").value) || null;
@@ -419,9 +465,10 @@ function bindBookingForm() {
     if (menu.classList.contains("show")) bootstrap.Collapse.getOrCreateInstance(menu).hide();
   }));
 
-  $("#bookingForm").addEventListener("submit", (e) => {
+  $("#bookingForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    if (form.dataset.busy) return;
     refreshMin();
     const d = new Date(date.value);
     date.setCustomValidity(date.value && !isNaN(d) && d >= nowMinute() ? "" : "invalid");
@@ -432,7 +479,21 @@ function bindBookingForm() {
       form.querySelector(":invalid")?.focus();
       return;
     }
-    const msg = buildMessage();
+
+    // Only customers inside Solwezi can send a booking
+    const submitBtn = form.querySelector('[type="submit"]');
+    const btnHtml = submitBtn.innerHTML;
+    form.dataset.busy = "1";
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Checking your location…`;
+    $("#locationError").hidden = true;
+    const loc = await checkInSolwezi();
+    delete form.dataset.busy;
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = btnHtml;
+    if (!loc.ok) { showLocationError(loc.message); return; }
+
+    const msg = buildMessage(loc.coords);
     const wa = digitsOnly(state.settings.whatsapp) || DEFAULT_WHATSAPP;
     const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
     // (window.open with "noopener" always returns null, so clear opener manually)
@@ -473,7 +534,7 @@ function resetBookingForm(form, showThanks = true) {
   if (showThanks) resetBookingForm.timer = setTimeout(() => { note.hidden = true; }, 12000);
 }
 
-function buildMessage() {
+function buildMessage(coords) {
   const s = selectedService();
   const area = $("#bArea").value === "__other" ? $("#bAreaOther").value.trim() : $("#bArea").value;
   const sizeKey = $("#bSize").value;
@@ -493,6 +554,7 @@ function buildMessage() {
   lines.push(`*Preferred date/time:* ${when}`);
   const notes = $("#bNotes").value.trim();
   if (notes) lines.push(`*Notes:* ${notes}`);
+  if (coords) lines.push(`*My location:* https://maps.google.com/?q=${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`);
   lines.push("", "Thank you!");
   return lines.join("\n");
 }

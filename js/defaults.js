@@ -6,6 +6,11 @@ export const BUSINESS_NAME = "Smart-Mobile Car Wash";
 export const DEFAULT_PHONE = "+260 974 286 757";
 export const DEFAULT_WHATSAPP = "260974286757";
 
+// Bookings are only accepted from phones inside this circle around Solwezi.
+// Raise BOOKING_RADIUS_KM if customers in outer areas are being turned away.
+export const SOLWEZI_CENTRE = { lat: -12.1733, lng: 26.3897 };
+export const BOOKING_RADIUS_KM = 25;
+
 export const VEHICLE_SIZES = [
   { key: "small", label: "Small car / Sedan" },
   { key: "suv", label: "SUV / Double cab" },

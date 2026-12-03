@@ -143,6 +143,8 @@
           <h1 class="h4 mb-0 text-truncate" id="pageTitle">Overview</h1>
         </div>
         <div class="ms-auto d-flex align-items-center gap-2">
+          <span class="small text-muted d-none d-md-inline" id="lastUpdated" aria-live="polite"></span>
+          <button id="refreshBtn" class="btn btn-light btn-sm btn-pill px-3" type="button" title="Load the latest data" aria-label="Refresh data"><i class="bi bi-arrow-clockwise"></i> <span class="d-none d-sm-inline">Refresh</span></button>
           <span class="status-pill d-none d-md-inline-flex"><span class="dot"></span> Live</span>
           <a class="btn btn-outline-primary btn-sm btn-pill px-3" href="index.html" target="_blank" rel="noopener"><i class="bi bi-eye"></i> <span class="d-none d-sm-inline">View site</span></a>
         </div>
@@ -169,7 +171,7 @@
               <span class="panel-icon"><i class="bi bi-magic"></i></span>
               <div class="flex-grow-1">
                 <h3 class="h6 mb-1">First time here? Start with the default data</h3>
-                <p class="mb-0 small text-muted">Loads the 6 services, Solwezi service areas, working hours and FAQ. Prices start empty until you fill them in.</p>
+                <p class="mb-0 small text-muted">Loads the 7 services, Solwezi service areas, working hours and FAQ. Prices start empty until you fill them in.</p>
               </div>
               <button id="seedBtn" class="btn btn-primary btn-pill px-4" type="button"><i class="bi bi-database-add"></i> Load default data</button>
             </div>

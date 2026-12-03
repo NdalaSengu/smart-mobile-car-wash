@@ -142,8 +142,9 @@ async function handleUser(user) {
   $("#logoutBtn").classList.toggle("d-none", !user);
   $("#userEmail").textContent = user ? user.email : "";
   $("#userAvatar").textContent = user?.email ? user.email[0].toUpperCase() : "A";
-  if (!user) { show("loginView"); return; }
+  if (!user) { resetDashboard(); show("loginView"); return; }
 
+  resetDashboard();   // never show the previous session's numbers while the new data loads
   show("loadingView");
   let isAdmin = false;
   try {
@@ -162,7 +163,7 @@ async function handleUser(user) {
   $("#greeting").textContent = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   $("#todayText").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   goTo(location.hash.slice(1) || "overview");
-  await loadAll();
+  await refreshData();   // shares the load if opening Overview already started one
 }
 
 function bindStaticEvents() {
@@ -202,6 +203,16 @@ function bindStaticEvents() {
   });
 
   $("#logoutBtn").addEventListener("click", () => fb.signOut(auth));
+  $("#refreshBtn").addEventListener("click", () => refreshData({ manual: true }));
+  // Show the latest numbers when you come back to this tab (e.g. after editing on your phone)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && currentSection === "overview") refreshData();
+  });
+  // Unsaved changes in Business info are kept when the data refreshes
+  $("#businessForm").addEventListener("input", () => { businessDirty = true; });
+  $("#businessForm").addEventListener("click", (e) => {
+    if (e.target.closest("button:not([type=submit])")) businessDirty = true;
+  });
   $("#logoutBtn2").addEventListener("click", () => fb.signOut(auth));
   $("#pwToggle").addEventListener("click", () => {
     const pw = $("#loginPassword");
@@ -320,13 +331,15 @@ async function loadAll() {
       fb.getDocs(fb.collection(db, "images")),
       fb.getDoc(fb.doc(db, "settings", "business"))
     ]);
-    state.services = svcSnap.docs.map((d) => ({ id: d.id, _key: d.id, ...d.data() }));
+    const unsavedServices = state.services.filter((s) => !s.id);   // "Add service" not saved yet
+    state.services = [...svcSnap.docs.map((d) => ({ id: d.id, _key: d.id, ...d.data() })), ...unsavedServices];
     state.images = new Map(imgSnap.docs.map((d) => [d.id, d.data()]));
     state.gallery = imgSnap.docs.filter((d) => d.data().type === "gallery")
       .map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const s = setSnap.exists() ? setSnap.data() : {};
-    state.settings = {
+    const keepBusinessEdits = businessDirty && state.settings;
+    if (!keepBusinessEdits) state.settings = {
       phone: s.phone ?? DEFAULT_PHONE,
       whatsapp: s.whatsapp ?? DEFAULT_WHATSAPP,
       hours: s.hours ?? DEFAULT_HOURS,
@@ -334,14 +347,72 @@ async function loadAll() {
       faq: Array.isArray(s.faq) ? s.faq.map((f) => ({ ...f })) : DEFAULT_FAQ.map((f) => ({ ...f }))
     };
     $("#seedCard").classList.toggle("d-none", state.services.length > 0 && setSnap.exists());
-    renderPhotos();
-    renderBusiness();
+    if (!hasPendingPhotos()) renderPhotos(); else renderOverview();
+    if (!keepBusinessEdits) { renderBusiness(); businessDirty = false; }
     renderServices();
     await loadReviews();
+    lastLoaded = Date.now();
+    $("#lastUpdated").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return true;
   } catch (err) {
     console.error(err);
     toast("Could not load data: " + friendlyError(err), "error");
+    return false;
   }
+}
+
+// ================================================================ Refresh / reset
+let businessDirty = false;     // Business info edited but not saved yet
+let lastLoaded = 0;
+let refreshing = null;
+let currentSection = "overview";
+
+// Photos chosen but not uploaded yet (re-drawing the photo cards would drop them)
+function hasPendingPhotos() {
+  return state.galleryQueue.length > 0 || [...slots.values()].some((s) => s.pending);
+}
+
+// Reload everything from Firestore. Automatic refreshes are skipped if they ran
+// in the last 15 seconds; the Refresh button always reloads.
+async function refreshData({ manual = false } = {}) {
+  if (!auth?.currentUser || $("#dashboard").classList.contains("d-none")) return;
+  if (refreshing) return refreshing;
+  if (!manual && Date.now() - lastLoaded < 15000) return;
+  const btn = $("#refreshBtn");
+  btn.disabled = true;
+  $("i", btn).classList.add("spin");
+  refreshing = loadAll().finally(() => {
+    refreshing = null;
+    btn.disabled = false;
+    $("i", btn).classList.remove("spin");
+  });
+  const ok = await refreshing;
+  if (ok && manual) toast("Data refreshed.");
+}
+
+// Forget the previous session: called on logout and before a new login loads.
+function resetDashboard() {
+  state.services = [];
+  state.images = new Map();
+  state.gallery = [];
+  state.galleryQueue = [];
+  state.reviews = [];
+  state.settings = null;
+  businessDirty = false;
+  lastLoaded = 0;
+  slots.clear();
+  drawerService = null;
+  drawerReview = null;
+  bootstrap.Offcanvas.getInstance("#svcDrawer")?.hide();
+  bootstrap.Offcanvas.getInstance("#revDrawer")?.hide();
+  for (const id of ["statCards", "checklist", "serviceList", "reviewList", "galleryList", "galleryQueue",
+                    "areaEditor", "faqEditor", "heroSlot", "logoSlot", "serviceSlots"]) $("#" + id).innerHTML = "";
+  for (const id of ["setupPercent", "navCountServices", "navCountPhotos", "navCountReviews",
+                    "cntAll", "cntCar", "cntHome", "cntGarden", "lastUpdated"]) $("#" + id).textContent = "";
+  $("#setupBar").style.width = "0%";
+  $("#businessForm").reset();
+  $("#seedCard").classList.add("d-none");
+  $("#loginPassword").value = "";
 }
 
 // ================================================================ Seed
@@ -673,6 +744,9 @@ const SECTIONS = {
 
 function goTo(section) {
   if (!SECTIONS[section]) section = "overview";
+  const changed = section !== currentSection;
+  currentSection = section;
+  if (section === "overview" && changed) refreshData();
   $$("[data-pane]").forEach((p) => { p.hidden = p.dataset.pane !== section; });
   $$(".sidebar-nav [data-section]").forEach((a) => {
     a.classList.toggle("active", a.dataset.section === section);
@@ -1395,6 +1469,7 @@ async function saveBusiness(e) {
     await fb.setDoc(fb.doc(db, "settings", "business"), data);
     Object.assign(state.settings, { phone, whatsapp, hours: data.hours, areas: [...areas], faq: faq.map((f) => ({ ...f })) });
     renderBusiness();
+    businessDirty = false;
     renderOverview();
     $("#seedCard").classList.toggle("d-none", state.services.length > 0);
   }, "Business info saved."));

@@ -31,12 +31,21 @@ service cloud.firestore {
         && validPrice(p.get('truck', null));
     }
 
+    // Grass cutting and other garden services: one price per yard size.
+    function validYardPrices(p) {
+      return p is map
+        && p.keys().hasOnly(['small', 'medium', 'large'])
+        && validPrice(p.get('small', null))
+        && validPrice(p.get('medium', null))
+        && validPrice(p.get('large', null));
+    }
+
     function validService(d) {
       return d.keys().hasOnly(['name', 'category', 'description', 'bullets', 'active', 'order',
                                'imageId', 'prices', 'price', 'unit', 'updatedAt'])
         && d.keys().hasAll(['name', 'category', 'active', 'order'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 100
-        && d.category in ['car', 'home']
+        && d.category in ['car', 'home', 'garden']
         && optString(d, 'description', 500)
         && (!('bullets' in d) || (d.bullets is list && d.bullets.size() <= 20))
         && d.active is bool
@@ -45,7 +54,9 @@ service cloud.firestore {
         && (!('updatedAt' in d) || d.updatedAt is timestamp)
         && (d.category == 'car'
               ? ('prices' in d && validCarPrices(d.prices))
-              : (validPrice(d.get('price', null)) && optString(d, 'unit', 40)));
+              : d.category == 'garden'
+                ? ('prices' in d && validYardPrices(d.prices))
+                : (validPrice(d.get('price', null)) && optString(d, 'unit', 40)));
     }
 
     function validImage(d) {

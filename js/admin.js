@@ -3,7 +3,7 @@ import { canUseFirebase, getActiveConfig, USE_EMULATORS, FIREBASE_SDK } from "./
 import { compressImage, formatBytes } from "./image-utils.js";
 import {
   DEFAULT_SERVICES, DEFAULT_AREAS, DEFAULT_FAQ, DEFAULT_HOURS, DEFAULT_PHONE, DEFAULT_WHATSAPP,
-  VEHICLE_SIZES, esc, isSafeImage
+  CATEGORIES, categoryInfo, sizesFor, esc, isSafeImage
 } from "./defaults.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -264,9 +264,9 @@ function bindStaticEvents() {
   $("#svcDrawer").addEventListener("change", (e) => {
     if (e.target.name === "svcCategory") {
       const card = e.target.closest("[data-key]");
-      const isCar = e.target.value === "car";
-      $(".car-prices", card).classList.toggle("d-none", !isCar);
-      $(".home-prices", card).classList.toggle("d-none", isCar);
+      const cat = e.target.value;
+      $$(".size-prices", card).forEach((el) => el.classList.toggle("d-none", el.dataset.cat !== cat));
+      $(".home-prices", card).classList.toggle("d-none", !!sizesFor(cat));
     }
   });
 
@@ -349,7 +349,7 @@ async function seedDefaults(btn) {
   const hasData = state.services.length > 0;
   const ok = await confirmBox(
     hasData
-      ? "This will reset the 6 default services and the business info (areas, hours, FAQ) to the default text. Services you added yourself and all photos stay. Continue?"
+      ? "This will reset the 7 default services and the business info (areas, hours, FAQ) to the default text. Services you added yourself and all photos stay. Continue?"
       : "Load the default services, service areas, working hours and FAQ?",
     "Yes, load defaults");
   if (!ok) return;
@@ -378,12 +378,13 @@ function priceValue(v) {
 }
 
 function priceSummary(s) {
-  if (s.category === "car") {
-    const vals = VEHICLE_SIZES.map(({ key }) => s.prices?.[key]).filter((v) => typeof v === "number" && v > 0);
+  const sizes = sizesFor(s.category);
+  if (sizes) {
+    const vals = sizes.map(({ key }) => s.prices?.[key]).filter((v) => typeof v === "number" && v > 0);
     if (!vals.length) return `<span class="text-muted fst-italic">No prices yet</span>`;
     const min = Math.min(...vals), max = Math.max(...vals);
     const range = min === max ? kw(min) : `${kw(min)} – ${kw(max)}`;
-    return `<strong>${range}</strong><small class="d-block text-muted">${vals.length} of 4 sizes priced</small>`;
+    return `<strong>${range}</strong><small class="d-block text-muted">${vals.length} of ${sizes.length} sizes priced</small>`;
   }
   return typeof s.price === "number" && s.price > 0
     ? `<strong>${kw(s.price)}</strong><small class="d-block text-muted">${esc(s.unit || "")}</small>`
@@ -397,14 +398,14 @@ function serviceRowHtml(s) {
   const img = s.imageId ? state.images.get(s.imageId)?.dataUrl : null;
   const thumb = isSafeImage(img)
     ? `<img class="svc-thumb" src="${img}" alt="">`
-    : `<span class="svc-thumb svc-thumb-empty"><i class="bi ${s.category === "car" ? "bi-car-front" : "bi-house"}"></i></span>`;
+    : `<span class="svc-thumb svc-thumb-empty"><i class="bi ${categoryInfo(s.category).icon}"></i></span>`;
   return `
   <div class="svc-row ${s.active === false ? "is-off" : ""}" data-key="${k}" data-cat="${esc(s.category)}">
     <div class="svc-cell-main">
       ${thumb}
       <div class="min-w-0">
         <button type="button" class="svc-name" data-action="edit">${esc(s.name || "Untitled")}</button>
-        <span class="cat-badge cat-${esc(s.category)}">${s.category === "car" ? "Car" : "Home"}</span>
+        <span class="cat-badge cat-${esc(s.category)}">${categoryInfo(s.category).short}</span>
         <span class="text-muted small ms-1">#${esc(s.order ?? 0)}</span>
       </div>
     </div>
@@ -433,13 +434,14 @@ function renderServices() {
   $("#cntAll").textContent = list.length;
   $("#cntCar").textContent = list.filter((s) => s.category === "car").length;
   $("#cntHome").textContent = list.filter((s) => s.category === "home").length;
+  $("#cntGarden").textContent = list.filter((s) => s.category === "garden").length;
   $("#navCountServices").textContent = list.length || "";
   renderOverview();
 }
 
 function serviceFormHtml(s) {
   const k = esc(s._key);
-  const isCar = s.category === "car";
+  const bySize = !!sizesFor(s.category);
   return `
   <div class="drawer-form" data-key="${k}">
     <form novalidate>
@@ -451,19 +453,20 @@ function serviceFormHtml(s) {
       </div>
       <div class="drawer-section">
         <p class="drawer-title">Prices <span class="text-muted fw-normal">(leave empty to hide that size)</span></p>
-        <div class="car-prices ${isCar ? "" : "d-none"}">
+        ${CATEGORIES.filter((c) => c.sizes).map((c) => `
+        <div class="size-prices ${c.key === s.category ? "" : "d-none"}" data-cat="${c.key}">
           <div class="price-grid">
-            ${VEHICLE_SIZES.map(({ key, label }) => `
+            ${c.sizes.map(({ key, label }) => `
               <div>
-                <label class="form-label small" for="p-${key}-${k}">${esc(label)}</label>
+                <label class="form-label small" for="p-${c.key}-${key}-${k}">${esc(label)}</label>
                 <div class="input-group"><span class="input-group-text">K</span>
-                  <input class="form-control" id="p-${key}-${k}" name="svcPrice_${key}" type="number" min="0" step="any" inputmode="decimal" placeholder="Not offered" value="${priceValue(s.prices?.[key])}">
+                  <input class="form-control" id="p-${c.key}-${key}-${k}" name="svcPrice_${c.key}_${key}" type="number" min="0" step="any" inputmode="decimal" placeholder="Not offered" value="${c.key === s.category ? priceValue(s.prices?.[key]) : ""}">
                   <div class="invalid-feedback">Positive number or empty.</div>
                 </div>
               </div>`).join("")}
           </div>
-        </div>
-        <div class="home-prices ${isCar ? "d-none" : ""}">
+        </div>`).join("")}
+        <div class="home-prices ${bySize ? "d-none" : ""}">
           <div class="price-grid">
             <div>
               <label class="form-label small" for="hp-${k}">Price</label>
@@ -490,8 +493,7 @@ function serviceFormHtml(s) {
           <div class="col-7">
             <label class="form-label" for="cat-${k}">Category</label>
             <select class="form-select" id="cat-${k}" name="svcCategory">
-              <option value="car" ${isCar ? "selected" : ""}>Car</option>
-              <option value="home" ${!isCar ? "selected" : ""}>Home</option>
+              ${CATEGORIES.map((c) => `<option value="${c.key}" ${c.key === s.category ? "selected" : ""}>${c.short}</option>`).join("")}
             </select>
           </div>
           <div class="col-5">
@@ -522,7 +524,7 @@ let drawerService = null;
 
 function openServiceEditor(s) {
   drawerService = s;
-  $("#svcDrawerTitle").textContent = s.name || (s.category === "car" ? "New car service" : "New home service");
+  $("#svcDrawerTitle").textContent = s.name || `New ${categoryInfo(s.category).short.toLowerCase()} service`;
   $("#svcDrawerSub").textContent = s.id ? "Edit service" : "Add service";
   $("#svcDrawerBody").innerHTML = serviceFormHtml(s);
   bootstrap.Offcanvas.getOrCreateInstance("#svcDrawer").show();
@@ -538,7 +540,9 @@ function addService(category) {
   const s = {
     id: null, _key: `new-${++tmpCounter}`, name: "", category, description: "", bullets: [],
     active: true, order: maxOrder + 1, imageId: "",
-    ...(category === "car" ? { prices: { small: null, suv: null, van: null, truck: null } } : { price: null, unit: "" })
+    ...(sizesFor(category)
+      ? { prices: Object.fromEntries(sizesFor(category).map(({ key }) => [key, null])) }
+      : { price: null, unit: "" })
   };
   goTo("services");
   openServiceEditor(s);
@@ -575,10 +579,10 @@ function readServiceForm(card) {
     active: el("svcActive").checked
   };
   try {
-    if (category === "car") {
+    if (sizesFor(category)) {
       data.prices = {};
-      for (const { key } of VEHICLE_SIZES) {
-        try { data.prices[key] = parsePrice(el(`svcPrice_${key}`)); } catch { ok = false; }
+      for (const { key } of sizesFor(category)) {
+        try { data.prices[key] = parsePrice(el(`svcPrice_${category}_${key}`)); } catch { ok = false; }
       }
     } else {
       data.price = parsePrice(el("svcPrice"));
@@ -685,8 +689,8 @@ function renderOverview() {
   if (!state.settings) return;
   const services = state.services.filter((s) => s.id);
   const active = services.filter((s) => s.active !== false);
-  const priced = active.filter((s) => s.category === "car"
-    ? VEHICLE_SIZES.some(({ key }) => typeof s.prices?.[key] === "number")
+  const priced = active.filter((s) => sizesFor(s.category)
+    ? sizesFor(s.category).some(({ key }) => typeof s.prices?.[key] === "number")
     : typeof s.price === "number");
   const withPhoto = services.filter((s) => s.imageId && state.images.has(s.imageId));
   const hasHero = state.images.has("hero");

@@ -3,7 +3,7 @@
 import { canUseFirebase, getActiveConfig, USE_EMULATORS, FIREBASE_SDK } from "./firebase-config.js";
 import {
   BUSINESS_NAME, DEFAULT_PHONE, DEFAULT_WHATSAPP, DEFAULT_AREAS, DEFAULT_HOURS, DEFAULT_FAQ,
-  DEFAULT_SERVICES, VEHICLE_SIZES, SOLWEZI_CENTRE, BOOKING_RADIUS_KM, esc, formatKwacha, hasPrice, digitsOnly, isSafeImage
+  DEFAULT_SERVICES, CATEGORIES, categoryInfo, sizesFor, SOLWEZI_CENTRE, BOOKING_RADIUS_KM, esc, formatKwacha, hasPrice, digitsOnly, isSafeImage
 } from "./defaults.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -14,11 +14,6 @@ const state = {
   settings: { phone: DEFAULT_PHONE, whatsapp: DEFAULT_WHATSAPP, areas: DEFAULT_AREAS, hours: DEFAULT_HOURS, faq: DEFAULT_FAQ },
   fs: null,
   db: null
-};
-
-const ICONS = {
-  "car": "bi-car-front-fill",
-  "home": "bi-house-heart-fill"
 };
 
 function withTimeout(promise, ms) {
@@ -36,22 +31,28 @@ function capitalise(text) {
 
 // ---------------------------------------------------------------- prices
 function priceText(service, sizeKey) {
-  if (service.category === "car") {
+  if (sizesFor(service.category)) {
     const v = service.prices?.[sizeKey];
     return hasPrice(v) ? formatKwacha(v) : "";
   }
   return hasPrice(service.price) ? `${formatKwacha(service.price)}${service.unit ? " " + service.unit : ""}` : "";
 }
 
-// Vehicle sizes that have a price for this service (all sizes if none are priced yet).
+// Sizes (vehicle or yard) that have a price for this service (all sizes if none are priced yet).
 function pricedSizes(s) {
-  const priced = VEHICLE_SIZES.filter(({ key }) => hasPrice(s?.prices?.[key]));
-  return priced.length ? priced : VEHICLE_SIZES;
+  const sizes = sizesFor(s.category) || [];
+  const priced = sizes.filter(({ key }) => hasPrice(s.prices?.[key]));
+  return priced.length ? priced : sizes;
+}
+
+function sizeLabel(s, key) {
+  return (sizesFor(s.category) || []).find((v) => v.key === key)?.label || key;
 }
 
 function validPrices(s) {
-  const values = s.category === "car"
-    ? VEHICLE_SIZES.map(({ key }) => s.prices?.[key])
+  const sizes = sizesFor(s.category);
+  const values = sizes
+    ? sizes.map(({ key }) => s.prices?.[key])
     : [s.price];
   return values.filter(hasPrice);
 }
@@ -63,22 +64,25 @@ function lowestPrice(s) {
 
 
 
-function carHasAnyPrice(s) {
-  return VEHICLE_SIZES.some(({ key }) => hasPrice(s.prices?.[key]));
+function hasAnySizePrice(s) {
+  return (sizesFor(s.category) || []).some(({ key }) => hasPrice(s.prices?.[key]));
 }
 
 // ---------------------------------------------------------------- render: services
 function serviceCard(s) {
   const bullets = (s.bullets || []).filter(Boolean).map((b) => `<li>${esc(b)}</li>`).join("");
   let priceHtml;
-  if (s.category === "car") {
-    priceHtml = carHasAnyPrice(s)
-      ? `<table class="table table-sm price-table"><caption class="visually-hidden">Prices for ${esc(s.name)} by vehicle size</caption><tbody>${
-          VEHICLE_SIZES.filter(({ key }) => hasPrice(s.prices?.[key])).map(({ key, label }) =>
+  const sizes = sizesFor(s.category);
+  if (sizes) {
+    priceHtml = hasAnySizePrice(s)
+      ? `<table class="table table-sm price-table"><caption class="visually-hidden">Prices for ${esc(s.name)} by ${esc(categoryInfo(s.category).sizeLabel.toLowerCase())}</caption><tbody>${
+          sizes.filter(({ key }) => hasPrice(s.prices?.[key])).map(({ key, label }) =>
             `<tr><th scope="row">${esc(label)}</th><td>${esc(formatKwacha(s.prices[key]))}</td></tr>`
           ).join("")
         }</tbody></table>`
-      : "";
+      : s.category === "garden"
+        ? `<p class="quote mb-3">Price depends on your yard – we confirm on WhatsApp</p>`
+        : "";
   } else {
     priceHtml = hasPrice(s.price)
       ? `<p class="price-big mb-3">${esc(formatKwacha(s.price))} <small>${esc(s.unit || "")}</small></p>`
@@ -91,7 +95,7 @@ function serviceCard(s) {
       <article class="service-card svc-${s.category}">
         <div class="service-media">
           <div class="service-img" ${s.imageId ? `data-image-id="${esc(s.imageId)}"` : ""}>
-            <i class="bi ${ICONS[s.category]}" aria-hidden="true"></i>
+            <i class="bi ${categoryInfo(s.category).icon}" aria-hidden="true"></i>
           </div>
           ${from ? `<span class="svc-chip">Price ${esc(formatKwacha(from))}</span>` : ""}
         </div>
@@ -112,26 +116,22 @@ function serviceCard(s) {
 
 function renderServices() {
   const active = state.services.filter((s) => s.active !== false);
-  const groups = { car: $("#carServices"), home: $("#homeServices") };
-  for (const [cat, el] of Object.entries(groups)) {
+  for (const { key: cat } of CATEGORIES) {
+    const id = cat.charAt(0).toUpperCase() + cat.slice(1);   // car -> Car
     const list = active.filter((s) => s.category === cat);
+    const el = $(`#${cat}Services`);
     el.innerHTML = list.length
       ? list.map(serviceCard).join("")
       : `<div class="col-12"><p class="text-muted">Please contact us on WhatsApp for these services.</p></div>`;
     el.setAttribute("aria-busy", "false");
-  }
+    // Garden is new: hide its whole section until at least one garden service is switched on
+    if (cat === "garden") $("#gardenGroup").hidden = !list.length;
 
-  // Hero card: list the services you actually offer, plus the "Price K…"
-  for (const [cat, rowId, listId] of [["car", "heroCar", "heroCarList"], ["home", "heroHome", "heroHomeList"]]) {
-    const names = active.filter((s) => s.category === cat).map((s) => s.name).filter(Boolean);
-    $("#" + listId).textContent = names.join(" · ");
-    $("#" + rowId).hidden = !names.length;
-  }
-
-  // "Price K…" in the hero card
-  for (const [cat, id] of [["car", "heroCarFrom"], ["home", "heroHomeFrom"]]) {
-    const prices = active.filter((s) => s.category === cat).flatMap(validPrices);
-    const slot = $("#" + id);
+    // Hero card: list the services you actually offer, plus the "Price K…"
+    $(`#hero${id}List`).textContent = list.map((s) => s.name).filter(Boolean).join(" · ");
+    $(`#hero${id}`).hidden = !list.length;
+    const prices = list.flatMap(validPrices);
+    const slot = $(`#hero${id}From`);
     slot.innerHTML = prices.length ? `<small>price</small>${esc(formatKwacha(Math.min(...prices)))}` : "";
     slot.hidden = !prices.length;
   }
@@ -140,10 +140,10 @@ function renderServices() {
   const select = $("#bService");
   const current = select.value;
   select.innerHTML = `<option value="">Choose a service…</option>` +
-    ["car", "home"].map((cat) => {
+    CATEGORIES.map(({ key: cat, title }) => {
       const opts = active.filter((s) => s.category === cat)
         .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-      return opts ? `<optgroup label="${cat === "car" ? "Car care" : "Home cleaning"}">${opts}</optgroup>` : "";
+      return opts ? `<optgroup label="${esc(title)}">${opts}</optgroup>` : "";
     }).join("");
   if (active.some((s) => s.id === current)) select.value = current;
   updateBookingUI();
@@ -390,16 +390,21 @@ function updateBookingUI() {
   const s = selectedService();
   const sizeWrap = $("#bSizeWrap");
   const size = $("#bSize");
-  const isCar = s?.category === "car";
-  sizeWrap.classList.toggle("d-none", !isCar);
-  size.required = isCar;
+  const cat = s ? categoryInfo(s.category) : null;
+  const bySize = !!cat?.sizes;
+  sizeWrap.classList.toggle("d-none", !bySize);
+  size.required = bySize;
+  if (bySize) {
+    $("#bSizeLabel").textContent = cat.sizeLabel;
+    $("#bSizeError").textContent = `Please choose your ${cat.sizeLabel.toLowerCase()}.`;
+  }
 
-  // Only offer the vehicle sizes this service has prices for
-  const sizes = pricedSizes(isCar ? s : null);
-  const sizeKeys = sizes.map((v) => v.key).join(",");
+  // Only offer the vehicle / yard sizes this service has prices for
+  const sizes = bySize ? pricedSizes(s) : [];
+  const sizeKeys = bySize ? `${cat.key}:${sizes.map((v) => v.key).join(",")}` : "";
   if (size.dataset.keys !== sizeKeys) {
     const keep = size.value;
-    size.innerHTML = (sizes.length > 1 ? `<option value="">Choose vehicle size…</option>` : "") +
+    size.innerHTML = (sizes.length > 1 ? `<option value="">Choose ${esc(cat.sizeLabel.toLowerCase())}…</option>` : "") +
       sizes.map((v) => `<option value="${v.key}">${esc(v.label)}</option>`).join("");
     size.dataset.keys = sizeKeys;
     if (sizes.some((v) => v.key === keep)) size.value = keep;
@@ -408,10 +413,10 @@ function updateBookingUI() {
   const box = $("#priceBox");
   if (!s) { box.classList.add("d-none"); return; }
   let text;
-  if (isCar) {
+  if (bySize) {
     const p = size.value ? priceText(s, size.value) : "";
-    text = p ? `Price for ${s.name} (${VEHICLE_SIZES.find((v) => v.key === size.value).label}): ${p}`
-             : carHasAnyPrice(s) && !size.value ? `Choose your vehicle size to see the price.` : "";
+    text = p ? `Price for ${s.name} (${sizeLabel(s, size.value)}): ${p}`
+             : hasAnySizePrice(s) && !size.value ? `Choose your ${cat.sizeLabel.toLowerCase()} to see the price.` : "";
   } else {
     const p = priceText(s);
     text = p ? `Price for ${s.name}: ${p}` : "";
@@ -426,9 +431,6 @@ function toLocalInputValue(d) {
 }
 
 function bindBookingForm() {
-  $("#bSize").innerHTML = `<option value="">Choose vehicle size…</option>` +
-    VEHICLE_SIZES.map((v) => `<option value="${v.key}">${esc(v.label)}</option>`).join("");
-
   const date = $("#bDate");
   // Earliest bookable time = now (refreshed whenever the field is used).
   const nowMinute = () => { const d = new Date(); d.setSeconds(0, 0); return d; };
@@ -542,9 +544,10 @@ function buildMessage(coords) {
     "",
     `*Name:* ${$("#bName").value.trim()}`,
     `*Area:* ${area}`,
-    `*Service:* ${s.name} (${s.category === "car" ? "Car" : "Home"})`
+    `*Service:* ${s.name} (${categoryInfo(s.category).short})`
   ];
-  if (s.category === "car") lines.push(`*Vehicle size:* ${VEHICLE_SIZES.find((v) => v.key === sizeKey).label}`);
+  const cat = categoryInfo(s.category);
+  if (cat.sizes) lines.push(`*${cat.sizeLabel}:* ${sizeLabel(s, sizeKey)}`);
   const price = priceText(s, sizeKey);
   if (price) lines.push(`*Price on website:* ${price}`);
   lines.push(`*Preferred date/time:* ${when}`);

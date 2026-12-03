@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Smart-Mobile Car Wash | Car Wash &amp; Home Cleaning at Your Doorstep in Solwezi, Zambia</title>
-  <meta name="description" content="Smart-Mobile Car Wash brings car washing, interior cleaning, car mats, carpet and sofa cleaning to your doorstep in Solwezi, North-Western Province, Zambia. Reliable, trusted and affordable. Book on WhatsApp +260 974 286 757.">
-  <meta name="keywords" content="mobile car wash Solwezi, car wash Zambia, carpet cleaning Solwezi, sofa cleaning Solwezi, Smart-Mobile Car Wash">
+  <meta name="description" content="Smart-Mobile Car Wash brings car washing, interior cleaning, car mats, carpet and sofa cleaning and grass cutting to your doorstep in Solwezi, North-Western Province, Zambia. Reliable, trusted and affordable. Book on WhatsApp +260 974 286 757.">
+  <meta name="keywords" content="mobile car wash Solwezi, car wash Zambia, carpet cleaning Solwezi, sofa cleaning Solwezi, grass cutting Solwezi, Smart-Mobile Car Wash">
   <meta name="theme-color" content="#0b5ed7">
   <!-- Live address. If you add a custom domain, change it here, in og:url, og:image and in the JSON-LD below -->
   <link rel="canonical" href="https://master-mobile-care-wash.web.app/">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Smart-Mobile Car Wash">
   <meta property="og:title" content="Smart-Mobile Car Wash – Car Wash &amp; Home Cleaning at Your Doorstep in Solwezi">
-  <meta property="og:description" content="We come to your doorstep: car wash, interior, car mats, carpets and sofas. Reliable, trusted and affordable. Book on WhatsApp.">
+  <meta property="og:description" content="We come to your doorstep: car wash, interior, car mats, carpets, sofas and grass cutting. Reliable, trusted and affordable. Book on WhatsApp.">
   <meta property="og:url" content="https://master-mobile-care-wash.web.app/">
   <meta property="og:image" content="https://master-mobile-care-wash.web.app/img/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -35,7 +35,7 @@
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "AutoWash"],
     "name": "Smart-Mobile Car Wash",
-    "description": "Mobile car wash and home cleaning (carpets, mats, sofas) at the customer's doorstep in Solwezi, Zambia.",
+    "description": "Mobile car wash and home cleaning (carpets, mats, sofas) and grass cutting at the customer's doorstep in Solwezi, Zambia.",
     "url": "https://master-mobile-care-wash.web.app/",
     "image": "https://master-mobile-care-wash.web.app/img/og-image.png",
     "telephone": "+260974286757",
@@ -59,7 +59,8 @@
       {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Car mats cleaning"}},
       {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Full car wash package"}},
       {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Carpet and mat cleaning"}},
-      {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Sofa and seat cleaning"}}
+      {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Sofa and seat cleaning"}},
+      {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Grass cutting"}}
     ]
   }
   </script>
@@ -102,7 +103,7 @@
           <div class="col-lg-7">
             <span class="hero-badge"><i class="bi bi-geo-alt-fill"></i> Solwezi · North-Western Province</span>
             <h1 class="hero-title">Mobile car wash &amp; home cleaning <span>at your doorstep</span></h1>
-            <p class="hero-lead">Smart-Mobile Car Wash comes to you – at home, at work or in your yard. Reliable, trusted and affordable cleaning for your car, carpets and sofas.</p>
+            <p class="hero-lead">Smart-Mobile Car Wash comes to you – at home, at work or in your yard. Reliable, trusted and affordable cleaning for your car, carpets and sofas – and we cut your grass too.</p>
             <div class="d-flex flex-wrap gap-2 mt-4">
               <a class="btn btn-light btn-lg btn-pill fw-semibold px-4" href="#book"><i class="bi bi-calendar-check me-1"></i> Book a wash</a>
               <a class="btn btn-whatsapp btn-lg btn-pill px-4" data-wa-link data-wa-text="Hello Smart-Mobile Car Wash, I would like to book a wash." href="https://wa.me/260974286757" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i> WhatsApp us</a>
@@ -126,6 +127,11 @@
                 <span class="hs-icon"><i class="bi bi-house-heart-fill"></i></span>
                 <span class="hs-text"><strong>Home cleaning</strong><small id="heroHomeList">Carpets · Mats · Sofas · Seats</small></span>
                 <span class="hs-price" id="heroHomeFrom"></span>
+              </a>
+              <a class="hero-service" id="heroGarden" href="#services" hidden>
+                <span class="hs-icon"><i class="bi bi-tree-fill"></i></span>
+                <span class="hs-text"><strong>Garden &amp; yard</strong><small id="heroGardenList">Grass cutting</small></span>
+                <span class="hs-price" id="heroGardenFrom"></span>
               </a>
               <div class="hero-card-foot">
                 <i class="bi bi-lightning-charge-fill"></i> Book in under a minute on WhatsApp
@@ -155,7 +161,7 @@
         <div class="section-head">
           <span class="eyebrow">Our services &amp; prices</span>
           <h2>Clean car, clean home – without leaving your doorstep</h2>
-          <p>All prices are in Zambian Kwacha (K). Car prices depend on the size of your vehicle.</p>
+          <p>All prices are in Zambian Kwacha (K). Car prices depend on the size of your vehicle, grass cutting on the size of your yard.</p>
         </div>
 
         <div id="dataNotice" class="alert alert-info d-none" role="status"></div>
@@ -168,6 +174,11 @@
         <div class="group-title mt-5"><span><i class="bi bi-house-heart-fill"></i></span><h3>Home cleaning</h3></div>
         <div id="homeServices" class="row g-4 justify-content-center" aria-live="polite" aria-busy="true">
           <div class="col-12 loading-box"><div class="spinner-border text-primary" role="status"></div><span>Loading prices…</span></div>
+        </div>
+
+        <div id="gardenGroup" hidden>
+          <div class="group-title mt-5"><span><i class="bi bi-tree-fill"></i></span><h3>Garden &amp; yard</h3></div>
+          <div id="gardenServices" class="row g-4 justify-content-center" aria-live="polite" aria-busy="true"></div>
         </div>
       </div>
     </section>
@@ -221,7 +232,7 @@
               <div class="col-sm-6"><div class="why-card"><span class="why-icon"><i class="bi bi-truck"></i></span><h3 class="h6">We come to you</h3><p>No queues, no driving around. We clean at your home or workplace.</p></div></div>
               <div class="col-sm-6"><div class="why-card"><span class="why-icon"><i class="bi bi-shield-check"></i></span><h3 class="h6">Trusted &amp; reliable</h3><p>We arrive on time and treat your car and home with care.</p></div></div>
               <div class="col-sm-6"><div class="why-card"><span class="why-icon"><i class="bi bi-cash-coin"></i></span><h3 class="h6">Affordable prices</h3><p>Clear prices in Kwacha – you know the cost before we start.</p></div></div>
-              <div class="col-sm-6"><div class="why-card"><span class="why-icon"><i class="bi bi-stars"></i></span><h3 class="h6">Car &amp; home in one</h3><p>Cars, car mats, carpets and sofas – one call does it all.</p></div></div>
+              <div class="col-sm-6"><div class="why-card"><span class="why-icon"><i class="bi bi-stars"></i></span><h3 class="h6">Car &amp; home in one</h3><p>Cars, car mats, carpets, sofas and grass cutting – one call does it all.</p></div></div>
             </div>
           </div>
         </div>
@@ -342,11 +353,11 @@ Sunday: by appointment</p></div>
                 <div class="invalid-feedback">Please choose a service.</div>
               </div>
               <div class="col-md-6 d-none" id="bSizeWrap">
-                <label for="bSize" class="form-label">Vehicle size</label>
+                <label for="bSize" class="form-label" id="bSizeLabel">Vehicle size</label>
                 <select id="bSize" class="form-select">
                   <option value="">Choose vehicle size…</option>
                 </select>
-                <div class="invalid-feedback">Please choose your vehicle size.</div>
+                <div class="invalid-feedback" id="bSizeError">Please choose your vehicle size.</div>
               </div>
               <div class="col-md-6">
                 <label for="bDate" class="form-label">Preferred date &amp; time</label>
@@ -355,7 +366,7 @@ Sunday: by appointment</p></div>
               </div>
               <div class="col-12">
                 <label for="bNotes" class="form-label">Notes <span class="text-muted fw-normal">(optional)</span></label>
-                <textarea id="bNotes" class="form-control" rows="3" maxlength="500" placeholder="e.g. house number, landmark, number of seats or carpets"></textarea>
+                <textarea id="bNotes" class="form-control" rows="3" maxlength="500" placeholder="e.g. house number, landmark, number of seats or carpets, size of your yard"></textarea>
               </div>
               <div class="col-12">
                 <div id="priceBox" class="price-box d-none" aria-live="polite"></div>

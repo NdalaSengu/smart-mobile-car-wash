@@ -18,6 +18,30 @@ export const VEHICLE_SIZES = [
   { key: "truck", label: "Truck / Large" }
 ];
 
+// Grass cutting is priced by the size of the yard.
+export const YARD_SIZES = [
+  { key: "small", label: "Small yard (town house)" },
+  { key: "medium", label: "Medium yard (standard plot)" },
+  { key: "large", label: "Large yard / big plot" }
+];
+
+// Service categories, in the order they appear on the website.
+// "sizes" = the category is priced per size (car, garden); otherwise one price + unit (home).
+export const CATEGORIES = [
+  { key: "car", title: "Car care", short: "Car", icon: "bi-car-front-fill", sizes: VEHICLE_SIZES, sizeLabel: "Vehicle size" },
+  { key: "home", title: "Home cleaning", short: "Home", icon: "bi-house-heart-fill", sizes: null },
+  { key: "garden", title: "Garden & yard", short: "Garden", icon: "bi-tree-fill", sizes: YARD_SIZES, sizeLabel: "Yard size" }
+];
+
+export function categoryInfo(key) {
+  return CATEGORIES.find((c) => c.key === key) || CATEGORIES[1];
+}
+
+// The size list for a category (VEHICLE_SIZES, YARD_SIZES) or null for single-price categories.
+export function sizesFor(category) {
+  return categoryInfo(category).sizes;
+}
+
 export const DEFAULT_AREAS = [
   "Solwezi Town Centre",
   "Kandundu",
@@ -52,6 +76,10 @@ export const DEFAULT_FAQ = [
   {
     q: "Do you also clean carpets and sofas?",
     a: "Yes. Besides cars, we clean sitting-room carpets and mats, sofas and seats at your home."
+  },
+  {
+    q: "How much is grass cutting?",
+    a: "Grass cutting is priced by the size of your yard – small, medium or large. Choose your yard size in the booking form to see the price. If you are not sure, tell us on WhatsApp and we will confirm."
   },
   {
     q: "How do I pay?",
@@ -130,6 +158,17 @@ export const DEFAULT_SERVICES = [
     imageId: "",
     price: null,
     unit: "per seat"
+  },
+  {
+    id: "garden-grass",
+    name: "Grass cutting",
+    category: "garden",
+    description: "We cut your lawn and yard grass neatly and clear away the cuttings.",
+    bullets: ["Grass cut evenly", "Edges trimmed", "Cuttings raked and removed"],
+    active: true,
+    order: 7,
+    imageId: "",
+    prices: { small: null, medium: null, large: null }
   }
 ];
 

@@ -11,7 +11,10 @@
       "firestore.rules",
       "firestore.indexes.json",
       "README.md",
+      ".git",
+      ".git/**",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**",
       "*.log"
     ],

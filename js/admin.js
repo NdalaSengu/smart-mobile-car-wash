@@ -408,7 +408,7 @@ function resetDashboard() {
   for (const id of ["statCards", "checklist", "serviceList", "reviewList", "galleryList", "galleryQueue",
                     "areaEditor", "faqEditor", "heroSlot", "logoSlot", "serviceSlots"]) $("#" + id).innerHTML = "";
   for (const id of ["setupPercent", "navCountServices", "navCountPhotos", "navCountReviews",
-                    "cntAll", "cntCar", "cntHome", "cntGarden", "lastUpdated"]) $("#" + id).textContent = "";
+                    "cntAll", "cntCar", "cntHome", "cntGarden", "cntTrees", "lastUpdated"]) $("#" + id).textContent = "";
   $("#setupBar").style.width = "0%";
   $("#businessForm").reset();
   $("#seedCard").classList.add("d-none");
@@ -420,7 +420,7 @@ async function seedDefaults(btn) {
   const hasData = state.services.length > 0;
   const ok = await confirmBox(
     hasData
-      ? "This will reset the 7 default services and the business info (areas, hours, FAQ) to the default text. Services you added yourself and all photos stay. Continue?"
+      ? "This will reset the ${DEFAULT_SERVICES.length} default services and the business info (areas, hours, FAQ) to the default text. Services you added yourself and all photos stay. Continue?"
       : "Load the default services, service areas, working hours and FAQ?",
     "Yes, load defaults");
   if (!ok) return;
@@ -506,6 +506,7 @@ function renderServices() {
   $("#cntCar").textContent = list.filter((s) => s.category === "car").length;
   $("#cntHome").textContent = list.filter((s) => s.category === "home").length;
   $("#cntGarden").textContent = list.filter((s) => s.category === "garden").length;
+  $("#cntTrees").textContent = list.filter((s) => s.category === "trees").length;
   $("#navCountServices").textContent = list.length || "";
   renderOverview();
 }

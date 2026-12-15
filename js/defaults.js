@@ -25,19 +25,30 @@ export const YARD_SIZES = [
   { key: "large", label: "Large yard / big plot" }
 ];
 
+// Tree cutting is priced by the size of the tree.
+export const TREE_SIZES = [
+  { key: "small", label: "Small tree (up to 3 m)" },
+  { key: "medium", label: "Medium tree (3 – 8 m)" },
+  { key: "large", label: "Large tree (over 8 m)" }
+];
+
 // Service categories, in the order they appear on the website.
-// "sizes" = the category is priced per size (car, garden); otherwise one price + unit (home).
+// "sizes" = the category is priced per size (car, garden, trees); otherwise one price + unit (home).
+// "noPriceNote" = shown on a sized service card while none of its sizes has a price yet.
 export const CATEGORIES = [
   { key: "car", title: "Car care", short: "Car", icon: "bi-car-front-fill", sizes: VEHICLE_SIZES, sizeLabel: "Vehicle size" },
   { key: "home", title: "Home cleaning", short: "Home", icon: "bi-house-heart-fill", sizes: null },
-  { key: "garden", title: "Garden & yard", short: "Garden", icon: "bi-tree-fill", sizes: YARD_SIZES, sizeLabel: "Yard size" }
+  { key: "garden", title: "Garden & yard", short: "Garden", icon: "bi-flower1", sizes: YARD_SIZES, sizeLabel: "Yard size",
+    noPriceNote: "Price depends on your yard – we confirm on WhatsApp" },
+  { key: "trees", title: "Tree cutting", short: "Trees", icon: "bi-tree-fill", sizes: TREE_SIZES, sizeLabel: "Tree size",
+    noPriceNote: "Price depends on the tree – we confirm on WhatsApp" }
 ];
 
 export function categoryInfo(key) {
   return CATEGORIES.find((c) => c.key === key) || CATEGORIES[1];
 }
 
-// The size list for a category (VEHICLE_SIZES, YARD_SIZES) or null for single-price categories.
+// The size list for a category (VEHICLE_SIZES, YARD_SIZES, TREE_SIZES) or null for single-price categories.
 export function sizesFor(category) {
   return categoryInfo(category).sizes;
 }
@@ -80,6 +91,10 @@ export const DEFAULT_FAQ = [
   {
     q: "How much is grass cutting?",
     a: "Grass cutting is priced by the size of your yard – small, medium or large. Choose your yard size in the booking form to see the price. If you are not sure, tell us on WhatsApp and we will confirm."
+  },
+  {
+    q: "Do you cut trees?",
+    a: "Yes. We trim branches, prune and cut down trees in your yard, and clear away the branches. The price depends on the size of the tree – small, medium or large. If you are not sure, send us a photo on WhatsApp and we will confirm."
   },
   {
     q: "How do I pay?",
@@ -167,6 +182,17 @@ export const DEFAULT_SERVICES = [
     bullets: ["Grass cut evenly", "Edges trimmed", "Cuttings raked and removed"],
     active: true,
     order: 7,
+    imageId: "",
+    prices: { small: null, medium: null, large: null }
+  },
+  {
+    id: "trees-cutting",
+    name: "Tree cutting",
+    category: "trees",
+    description: "We trim, prune or cut down trees in your yard and clear away the branches.",
+    bullets: ["Branches trimmed and pruned", "Unwanted trees cut down", "Branches and logs cleared away"],
+    active: true,
+    order: 8,
     imageId: "",
     prices: { small: null, medium: null, large: null }
   }

@@ -38,7 +38,7 @@ function priceText(service, sizeKey) {
   return hasPrice(service.price) ? `${formatKwacha(service.price)}${service.unit ? " " + service.unit : ""}` : "";
 }
 
-// Sizes (vehicle or yard) that have a price for this service (all sizes if none are priced yet).
+// Sizes (vehicle, yard or tree) that have a price for this service (all sizes if none are priced yet).
 function pricedSizes(s) {
   const sizes = sizesFor(s.category) || [];
   const priced = sizes.filter(({ key }) => hasPrice(s.prices?.[key]));
@@ -80,8 +80,8 @@ function serviceCard(s) {
             `<tr><th scope="row">${esc(label)}</th><td>${esc(formatKwacha(s.prices[key]))}</td></tr>`
           ).join("")
         }</tbody></table>`
-      : s.category === "garden"
-        ? `<p class="quote mb-3">Price depends on your yard – we confirm on WhatsApp</p>`
+      : categoryInfo(s.category).noPriceNote
+        ? `<p class="quote mb-3">${esc(categoryInfo(s.category).noPriceNote)}</p>`
         : "";
   } else {
     priceHtml = hasPrice(s.price)
@@ -124,8 +124,9 @@ function renderServices() {
       ? list.map(serviceCard).join("")
       : `<div class="col-12"><p class="text-muted">Please contact us on WhatsApp for these services.</p></div>`;
     el.setAttribute("aria-busy", "false");
-    // Garden is new: hide its whole section until at least one garden service is switched on
-    if (cat === "garden") $("#gardenGroup").hidden = !list.length;
+    // Garden and trees are newer: hide their whole section until at least one service there is switched on
+    const group = $(`#${cat}Group`);
+    if (group) group.hidden = !list.length;
 
     // Hero card: list the services you actually offer, plus the "Price K…"
     $(`#hero${id}List`).textContent = list.map((s) => s.name).filter(Boolean).join(" · ");
@@ -399,7 +400,7 @@ function updateBookingUI() {
     $("#bSizeError").textContent = `Please choose your ${cat.sizeLabel.toLowerCase()}.`;
   }
 
-  // Only offer the vehicle / yard sizes this service has prices for
+  // Only offer the vehicle / yard / tree sizes this service has prices for
   const sizes = bySize ? pricedSizes(s) : [];
   const sizeKeys = bySize ? `${cat.key}:${sizes.map((v) => v.key).join(",")}` : "";
   if (size.dataset.keys !== sizeKeys) {

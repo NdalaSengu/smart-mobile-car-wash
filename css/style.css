@@ -141,7 +141,7 @@ h2 { font-size: clamp(1.6rem, 4vw, 2.35rem); font-weight: 700; margin-bottom: .7
 .service-body .price-big small { font-size: .85rem; font-weight: 500; color: var(--mm-muted); }
 .hs-price[hidden] { display: none !important; }
 .quote, .service-body .quote { color: var(--mm-blue); font-weight: 600; font-style: normal; font-size: 1rem; }
-.svc-home .service-img, .svc-garden .service-img { aspect-ratio: 16 / 8; }
+.svc-home .service-img, .svc-garden .service-img, .svc-trees .service-img { aspect-ratio: 16 / 8; }
 .quote::before { content: "\F431"; font-family: "bootstrap-icons"; margin-right: .3rem; font-size: .85em; }
 td .quote::before { content: none; }
 
@@ -373,6 +373,7 @@ td .quote::before { content: none; }
 .cat-car { background: var(--mm-light); color: var(--mm-blue); }
 .cat-home { background: #eef0ff; color: #4b46c8; }
 .cat-garden { background: #e8f6ec; color: #1e7a3c; }
+.cat-trees { background: #f3efe6; color: #7a5a1e; }
 .svc-cell-price { font-size: .9rem; color: var(--mm-navy); }
 .svc-cell-price small { font-size: .72rem; }
 .svc-cell-actions { text-align: right; }

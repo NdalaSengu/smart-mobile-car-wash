@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
   <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="css/style.css?v=4" rel="stylesheet">
+  <link href="css/style.css?v=5" rel="stylesheet">
 </head>
 <body class="admin-body">
 
@@ -200,7 +200,8 @@
                 <div class="quick-grid">
                   <button type="button" class="quick" data-add-service="car"><i class="bi bi-car-front"></i><span>Add car service</span></button>
                   <button type="button" class="quick" data-add-service="home"><i class="bi bi-house-add"></i><span>Add home service</span></button>
-                  <button type="button" class="quick" data-add-service="garden"><i class="bi bi-tree"></i><span>Add garden service</span></button>
+                  <button type="button" class="quick" data-add-service="garden"><i class="bi bi-flower1"></i><span>Add garden service</span></button>
+                  <button type="button" class="quick" data-add-service="trees"><i class="bi bi-tree"></i><span>Add tree service</span></button>
                   <button type="button" class="quick" data-goto="photos"><i class="bi bi-images"></i><span>Add gallery photos</span></button>
                   <button type="button" class="quick" data-goto="business"><i class="bi bi-clock"></i><span>Edit hours &amp; FAQ</span></button>
                 </div>
@@ -217,14 +218,16 @@
                 <button type="button" class="chip active" data-filter="all">All <span id="cntAll"></span></button>
                 <button type="button" class="chip" data-filter="car"><i class="bi bi-car-front"></i> Car <span id="cntCar"></span></button>
                 <button type="button" class="chip" data-filter="home"><i class="bi bi-house"></i> Home <span id="cntHome"></span></button>
-                <button type="button" class="chip" data-filter="garden"><i class="bi bi-tree"></i> Garden <span id="cntGarden"></span></button>
+                <button type="button" class="chip" data-filter="garden"><i class="bi bi-flower1"></i> Garden <span id="cntGarden"></span></button>
+                <button type="button" class="chip" data-filter="trees"><i class="bi bi-tree"></i> Trees <span id="cntTrees"></span></button>
               </div>
               <div class="dropdown">
                 <button class="btn btn-primary btn-sm btn-pill px-3 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-plus-lg"></i> Add service</button>
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3">
                   <li><button class="dropdown-item" type="button" data-add-service="car"><i class="bi bi-car-front me-2 text-primary"></i> Car service</button></li>
                   <li><button class="dropdown-item" type="button" data-add-service="home"><i class="bi bi-house me-2 text-primary"></i> Home service</button></li>
-                  <li><button class="dropdown-item" type="button" data-add-service="garden"><i class="bi bi-tree me-2 text-primary"></i> Garden service</button></li>
+                  <li><button class="dropdown-item" type="button" data-add-service="garden"><i class="bi bi-flower1 me-2 text-primary"></i> Garden service</button></li>
+                  <li><button class="dropdown-item" type="button" data-add-service="trees"><i class="bi bi-tree me-2 text-primary"></i> Tree service</button></li>
                 </ul>
               </div>
             </div>
@@ -384,6 +387,6 @@
   </div>
 
   <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
-  <script type="module" src="js/admin.js?v=3"></script>
+  <script type="module" src="js/admin.js?v=4"></script>
 </body>
 </html>
